@@ -1,0 +1,36 @@
+name: EL9 runtime audit (manual)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  el9-runtime-audit:
+    name: AlmaLinux 9 runtime probes
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    container:
+      image: almalinux:9
+    steps:
+      - name: Install minimal probe toolchain
+        run: |
+          dnf -y install bash coreutils findutils gcc glibc-devel libacl perl perl-core ruby ruby-devel
+      - name: Run read-only runtime probes
+        shell: bash
+        run: |
+          bash ./scripts/run-audit.sh audit-results
+      - name: Calculate evidence checksums
+        if: always()
+        run: |
+          mkdir -p audit-results
+          find audit-results -type f -print0 | sort -z | xargs -0 -r sha256sum > audit-results/SHA256SUMS.txt
+      - name: Upload audit evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: el9-runtime-audit-${{ github.run_id }}
+          path: audit-results/
+          if-no-files-found: warn
+          retention-days: 14
