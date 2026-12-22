@@ -2,6 +2,12 @@ name: EL9 runtime audit (manual)
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/el9-runtime-audit.yml'
+      - 'scripts/run-audit.sh'
 
 permissions:
   contents: read
