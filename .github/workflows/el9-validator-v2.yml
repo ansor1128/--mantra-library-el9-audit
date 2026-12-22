@@ -1,0 +1,88 @@
+name: T-01c.4 Perl ACL validator v2 — EL9
+
+on:
+  push:
+    branches:
+      - t01c4-validator-v2
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: t01c4-validator-v2
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: AlmaLinux 9 / Perl 5.32.1 validator verification
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    container:
+      image: almalinux:9
+    steps:
+      - name: Checkout isolated audit harness
+        uses: actions/checkout@v4
+
+      - name: Install Perl and core test dependencies
+        run: |
+          dnf -y install perl perl-Test-Simple perl-File-Temp perl-PathTools
+
+      - name: Record environment and verify exact validator
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mkdir -p audit-results
+          {
+            echo "=== OS ==="
+            cat /etc/os-release
+            echo
+            echo "=== KERNEL / ARCH ==="
+            uname -a
+            uname -m
+            echo
+            echo "=== PERL ==="
+            perl -v
+            printf 'PERL_VERSION_NUM='
+            perl -e 'print $], "\n"'
+          } | tee audit-results/environment.txt
+
+          perl -e 'exit($] == 5.032001 ? 0 : 1)' || {
+            echo "Expected Perl 5.32.1; refusing to treat this run as target-runtime parity."
+            exit 10
+          }
+
+          perl -c verify_posix_acl_xattr_v2.pl 2>&1 | tee audit-results/perl-syntax.txt
+          prove -v mantra-acl-validator-tests/validator.t 2>&1 | tee audit-results/validator-v2-tests.txt
+
+          printf '%s  %s\n' \
+            'bccda68fd57e9def2accddd046c25a302751295386e2bd90619966de3fa91695' \
+            'verify_posix_acl_xattr_v2.pl' \
+            | sha256sum -c -
+
+          printf '%s  %s\n' \
+            '742a1e872b6b4e4ac2e7adc280a3274023c43503efb492b570dee8b85104cdee' \
+            'mantra-acl-validator-tests/validator.t' \
+            | sha256sum -c -
+
+      - name: Calculate evidence checksums
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p audit-results
+          {
+            sha256sum verify_posix_acl_xattr_v2.pl
+            sha256sum mantra-acl-validator-tests/validator.t
+            find audit-results -type f ! -name SHA256SUMS.txt -print0 \
+              | sort -z \
+              | xargs -0 -r sha256sum
+          } > audit-results/SHA256SUMS.txt
+
+      - name: Upload EL9 evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: t01c4-perl-acl-validator-v2
+          path: audit-results/
+          if-no-files-found: error
+          retention-days: 14
