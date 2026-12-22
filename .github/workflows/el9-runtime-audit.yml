@@ -25,7 +25,7 @@ jobs:
         uses: actions/checkout@v4
       - name: Install minimal probe toolchain
         run: |
-          dnf -y install acl attr bash coreutils findutils gcc glibc-devel libacl perl ruby
+          dnf -y install acl attr bash findutils gcc glibc-devel libacl perl ruby
       - name: Run read-only runtime and ACL probes
         shell: bash
         run: |
