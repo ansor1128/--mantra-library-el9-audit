@@ -77,7 +77,7 @@ RUBY
   LIB_PATH="$TMP_ERRNO/liberrno_probe.so" ruby - <<'RUBY' 2>&1 | tee -a "$REPORT"
 require "fiddle"
 begin
-  default_handle = Fiddle::Handle.new(Fiddle::Handle::DEFAULT)
+  default_handle = Fiddle::Handle::DEFAULT
   errno_location = Fiddle::Function.new(
     default_handle["__errno_location"], [], Fiddle::TYPE_VOIDP
   )
