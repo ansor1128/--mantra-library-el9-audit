@@ -10,14 +10,14 @@ This public repository contains only isolated, non-secret runtime probes for MAN
 - Validate ACL xattr headers, entry alignment, tags, ID sentinels, ordering, duplicates, and the ENODATA case.
 
 ## Safety
-- Workflow can be started manually, and also runs on pushes limited to the harness workflow, probe script, or this README on main.
+- Workflow is manual only (`workflow_dispatch`); no push, pull-request, schedule, or deployment trigger.
 - It uses no repository secrets, credentials, application source, database data, or RumahWeb access.
 - Temporary C and ACL fixtures are created only inside the disposable GitHub-hosted runner.
-- setfacl is used only to create disposable test fixtures; no existing user files, hosting paths, or production ACLs are read or modified.
+- `setfacl` is used only to create disposable test fixtures; no existing user files, hosting paths, or production ACLs are read or modified.
 - No SSH, cPanel, production database, deployment, DNS, SSL, or Cron commands are present.
 - Results are diagnostic evidence from the GitHub-hosted container. They do not establish that RumahWeb's restricted account namespace/runtime is identical.
 
 ## Run
-Open Actions → EL9 runtime audit (manual and scoped push) → Run workflow.
+Open **Actions → EL9 runtime audit (manual) → Run workflow**.
 
 Artifacts are retained for 14 days and contain diagnostic output plus SHA-256 checksums.
