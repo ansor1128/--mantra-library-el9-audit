@@ -74,6 +74,31 @@ handle = Fiddle::Handle.new(lib)
   end
 end
 RUBY
+  LIB_PATH="$TMP_ERRNO/liberrno_probe.so" ruby - <<'RUBY' 2>&1 | tee -a "$REPORT"
+require "fiddle"
+begin
+  default_handle = Fiddle::Handle.new(Fiddle::Handle::DEFAULT)
+  errno_location = Fiddle::Function.new(
+    default_handle["__errno_location"], [], Fiddle::TYPE_VOIDP
+  )
+  probe_handle = Fiddle::Handle.new(ENV.fetch("LIB_PATH"))
+  %w[probe_enodata probe_einval probe_success].each do |name|
+    fn = Fiddle::Function.new(probe_handle[name], [], Fiddle::TYPE_VOIDP)
+    begin
+      Fiddle.singleton_class.send(:undef_method, :last_error) if Fiddle.respond_to?(:last_error)
+      Fiddle.singleton_class.send(:undef_method, :last_error=) if Fiddle.respond_to?(:last_error=)
+      fn.call
+      errno_pointer = errno_location.call
+      errno_value = Fiddle::Pointer.new(errno_pointer.to_i)[0, 4].unpack1("i")
+      puts "direct_errno_location_#{name}=#{errno_value}"
+    rescue Exception => e
+      puts "direct_errno_location_#{name}=CALL_ERROR:#{e.class}:#{e.message}"
+    end
+  end
+rescue Exception => e
+  puts "DIRECT_ERRNO_LOCATION_SETUP_ERROR=#{e.class}:#{e.message}"
+end
+RUBY
 else
   log "NATIVE_ERRNO_PROBE=SKIPPED (ruby and gcc required)"
 fi
