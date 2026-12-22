@@ -1,17 +1,14 @@
-name: EL9 runtime audit (manual and scoped push)
+name: EL9 runtime audit (manual)
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
-    paths:
-      - '.github/workflows/el9-runtime-audit.yml'
-      - 'scripts/run-audit.sh'
-      - 'README.md'
 
 permissions:
   contents: read
+
+concurrency:
+  group: mantra-library-el9-runtime-audit
+  cancel-in-progress: false
 
 jobs:
   el9-runtime-audit:
