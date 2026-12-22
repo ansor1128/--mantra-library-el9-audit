@@ -18,8 +18,10 @@ jobs:
     container:
       image: almalinux:9
     steps:
-      - name: Checkout selected audit branch
+      - name: Checkout exact validator branch
         uses: actions/checkout@v4
+        with:
+          ref: t01c4-validator-v2
 
       - name: Install Perl and core test dependencies
         run: |
